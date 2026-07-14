@@ -1,258 +1,265 @@
-import React, { useState, useEffect } from "react";
+import React, {useState, useEffect, useRef} from 'react';
 import {
   View,
   StyleSheet,
-  ImageBackground,
   Text,
-  BackHandler,
+  TextInput,
   TouchableOpacity,
-  Image
-} from "react-native";
-import { Colors, Fonts, Screen } from "constant/appConstants";
-import ImageView from "components/ImageView";
-import TextInput from "components/TextInput";
-import Button from "components/Button";
-import { KeyboardAwareScrollView } from "react-native-keyboard-aware-scroll-view";
-import Loader from "components/Loader";
-import AsyncStorage from "@react-native-async-storage/async-storage";
-import PopUp from "components/PopUp";
-import { useChangePasswordMutation } from "services/modules/dashboard";
+  BackHandler,
+  ScrollView,
+  ActivityIndicator,
+} from 'react-native';
+import {Colors} from 'constant/appConstants';
+import PopUp from 'components/PopUp';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import {useChangePasswordMutation} from 'services/modules/dashboard';
 
 interface Props {
   navigation: any;
 }
 
-const ChangePassword: React.FC<Props> = ({ navigation }) => {
-
-  useEffect(() => {
-    const backAction = () => {
-      navigation.navigate("Home")
-      return true;
-    };
-
-    const backHandler = BackHandler.addEventListener(
-      "hardwareBackPress",
-      backAction
-    );
-
-    return () => backHandler.remove();
-  }, []);
-
-  const [password, setPassword] = useState("");
-  const [passwordError, setPasswordError] = useState("");
-
-  const [newPassword, setNewPassword] = useState("");
-  const [newPasswordError, setNewPasswordError] = useState("");
-
-  const [confirmPassword, setConfirmPassword] = useState("");
-  const [confirmPasswordError, setConfirmPasswordError] = useState("");
-
-  const [isPasswordVisible, setIsPasswordVisible] = useState(false);
-  const [isNewPasswordVisible, setIsNewPasswordVisible] = useState(false);
-
-  const [isConfirmPasswordVisible, setIsConfirmPasswordVisible] =
-    useState(false);
-
+const ChangePassword: React.FC<Props> = ({navigation}) => {
+  const [oldPin, setOldPin] = useState({o1: '', o2: '', o3: '', o4: ''});
+  const [newPin, setNewPin] = useState({n1: '', n2: '', n3: '', n4: ''});
+  const [confirmPin, setConfirmPin] = useState({c1: '', c2: '', c3: '', c4: ''});
+  const [error, setError] = useState('');
   const [visible, setVisible] = useState(false);
   const [popUpVisible, setPopUpVisible] = useState(false);
+  const [successText, setSuccessText] = useState('');
 
-  const [errorText, setErrorText] = useState("");
-  const [successText, setSuccessText] = useState("");
+  const oldRefs = useRef<(TextInput | null)[]>([]);
+  const newRefs = useRef<(TextInput | null)[]>([]);
+  const confirmRefs = useRef<(TextInput | null)[]>([]);
 
   const [changePassword] = useChangePasswordMutation();
 
-  const onLogin = async () => {
-    if (password === "") {
-      setPasswordError("Enter old password");
-    } else if (newPassword === "") {
-      setNewPasswordError("Enter new password");
-    } else if (confirmPassword === "") {
-      setConfirmPasswordError("Enter confirm password");
-    } else {
-      const jsonData = {
-        oldPassword: password,
-        newPassword: confirmPassword
-      };
-      setVisible(true);
-      const result: any = await changePassword(JSON.stringify(jsonData));
+  useEffect(() => {
+    const backAction = () => {
+      navigation.navigate('Home');
+      return true;
+    };
+    const backHandler = BackHandler.addEventListener(
+      'hardwareBackPress',
+      backAction,
+    );
+    return () => backHandler.remove();
+  }, [navigation]);
 
+  const getPinValue = (pinObj: any) =>
+    ['1', '2', '3', '4'].map(k => pinObj[`${Object.keys(pinObj)[0]?.charAt(0) || ''}${k}`] || '').join('');
+
+  const getOldPin = () => [oldPin.o1, oldPin.o2, oldPin.o3, oldPin.o4].join('');
+  const getNewPin = () => [newPin.n1, newPin.n2, newPin.n3, newPin.n4].join('');
+  const getConfirmPin = () => [confirmPin.c1, confirmPin.c2, confirmPin.c3, confirmPin.c4].join('');
+
+  const clearAll = () => {
+    setOldPin({o1: '', o2: '', o3: '', o4: ''});
+    setNewPin({n1: '', n2: '', n3: '', n4: ''});
+    setConfirmPin({c1: '', c2: '', c3: '', c4: ''});
+  };
+
+  const handleSubmit = async () => {
+    const old = getOldPin();
+    const newP = getNewPin();
+    const confirm = getConfirmPin();
+
+    if (!old) {
+      setError('Enter old PIN');
+      return;
+    }
+    if (!newP) {
+      setError('Enter new PIN');
+      return;
+    }
+    if (!confirm) {
+      setError('Enter confirm PIN');
+      return;
+    }
+    if (newP !== confirm) {
+      setError('New PIN and confirm PIN do not match');
+      return;
+    }
+
+    setError('');
+    setVisible(true);
+    try {
+      const result: any = await changePassword({
+        oldPassword: old,
+        newPassword: newP,
+        confirmPassword: confirm,
+      });
       if (result.error) {
-        setErrorText(result.error.message);
-        setPassword("");
-        setNewPassword("");
-        setConfirmPassword("");
+        setError(result.error.message || 'Change password failed');
+        clearAll();
       } else {
-        setSuccessText(result.data.message);
+        setSuccessText(result.data?.message || 'Password changed successfully');
         setPopUpVisible(true);
       }
+    } catch (e) {
+      setError('Something went wrong');
+    } finally {
       setVisible(false);
     }
   };
 
-  return (
-    <KeyboardAwareScrollView
-      style={styles.container}
-      //enableAutomaticScroll={true}
-      //enableOnAndroid={true}
-    >
-      {visible ? <Loader /> : null}
-      <PopUp
-        title={"Message"}
-        positiveText={"OK"}
-        visible={popUpVisible}
-        onPositivePress={async () => {
-          setPopUpVisible(false);
-          try {
-            await AsyncStorage.clear();
-          } catch (e) {
-            console.log(e);
+  const handlePopUpOk = async () => {
+    setPopUpVisible(false);
+    try {
+      await AsyncStorage.clear();
+    } catch (e) {
+      console.log(e);
+    }
+    navigation.navigate('Login');
+  };
+
+  const renderOtpRow = (
+    values: any,
+    fieldKeys: string[],
+    refs: React.MutableRefObject<(TextInput | null)[]>,
+    setter: React.Dispatch<React.SetStateAction<any>>,
+  ) =>
+    fieldKeys.map((field, idx) => (
+      <TextInput
+        key={field}
+        ref={el => (refs.current[idx] = el)}
+        style={[styles.otpBox, error && styles.otpBoxError]}
+        value={values[field]}
+        onChangeText={text => {
+          const digit = text.replace(/[^0-9]/g, '').slice(-1);
+          setter((prev: any) => ({...prev, [field]: digit}));
+          setError('');
+          if (digit && idx < 3) {
+            refs.current[idx + 1]?.focus();
           }
-          navigation.navigate("Login");
         }}
+        onKeyPress={({nativeEvent}) => {
+          if (nativeEvent.key === 'Backspace' && !values[field] && idx > 0) {
+            refs.current[idx - 1]?.focus();
+          }
+        }}
+        keyboardType="numeric"
+        maxLength={1}
+        secureTextEntry
+      />
+    ));
+
+  return (
+    <>
+      <ScrollView style={styles.container} contentContainerStyle={styles.content}>
+        <View style={styles.section}>
+          <Text style={styles.fieldLabel}>OLD PIN</Text>
+          <View style={styles.otpRow}>
+            {renderOtpRow(oldPin, ['o1', 'o2', 'o3', 'o4'], oldRefs, setOldPin)}
+          </View>
+
+          <Text style={styles.fieldLabel}>NEW PIN</Text>
+          <View style={styles.otpRow}>
+            {renderOtpRow(newPin, ['n1', 'n2', 'n3', 'n4'], newRefs, setNewPin)}
+          </View>
+
+          <Text style={styles.fieldLabel}>CONFIRM PIN</Text>
+          <View style={styles.otpRow}>
+            {renderOtpRow(confirmPin, ['c1', 'c2', 'c3', 'c4'], confirmRefs, setConfirmPin)}
+          </View>
+
+          {error ? <Text style={styles.errorText}>{error}</Text> : null}
+
+          <TouchableOpacity
+            style={styles.updateBtn}
+            onPress={handleSubmit}
+            activeOpacity={visible ? 1 : 0.7}>
+            {visible ? (
+              <ActivityIndicator size="small" color="#000" />
+            ) : (
+              <Text style={styles.updateBtnText}>Update</Text>
+            )}
+          </TouchableOpacity>
+        </View>
+      </ScrollView>
+
+      <PopUp
+        title="Message"
+        positiveText="OK"
+        visible={popUpVisible}
+        onPositivePress={handlePopUpOk}
         children={
           <View>
-            <Text style={styles.popUp}>{successText}</Text>
+            <Text style={styles.popUpText}>{successText}</Text>
           </View>
         }
       />
-      <ImageBackground
-        source={require("../assets/image/login_background.png")}
-        style={styles.imgStyle}
-        resizeMode='cover'
-        imageStyle={styles.imgStyle}
-      >
-        <View style={styles.view}>
-          <TouchableOpacity
-            activeOpacity={0.5}
-            style={{ position:'absolute', top:15, left:15 }}
-            onPress={() => navigation.goBack()}
-          >
-            <Image
-              source={require("../assets/image/back.png")}
-              style={{ height: 25, width: 25 }}
-              resizeMode='contain'
-            />
-          </TouchableOpacity>
-          <ImageView
-            source={require("../assets/image/logo.png")}
-            style={styles.logo}
-            resizeMode='contain'
-          />
-          <Text style={styles.header}>CHANGE YOUR PASSWORD</Text>
-          <TextInput
-            placeholder='Old Password'
-            placeholderTextColor={Colors.yellow}
-            rightIconPress={() => setIsPasswordVisible(!isPasswordVisible)}
-            isPasswordVisible={isPasswordVisible}
-            secureTextEntry={!isPasswordVisible}
-            value={password}
-            color={Colors.black}
-            onPress={(text: any) => {
-              setErrorText("");
-              setPasswordError("");
-              setNewPassword("");
-              setConfirmPassword("");
-              setPassword(text);
-            }}
-            errorText={passwordError}
-          />
-          <View style={styles.padding}>
-            <TextInput
-              placeholder='New Password'
-              placeholderTextColor={Colors.yellow}
-              rightIconPress={() =>
-                setIsNewPasswordVisible(!isNewPasswordVisible)
-              }
-              isPasswordVisible={isNewPasswordVisible}
-              secureTextEntry={!isNewPasswordVisible}
-              value={newPassword}
-              color={Colors.black}
-              onPress={(text: any) => {
-                setErrorText("");
-                setConfirmPassword("");
-                setNewPasswordError("");
-                setNewPassword(text);
-              }}
-              errorText={newPasswordError}
-            />
-          </View>
-          <TextInput
-            placeholder='Confirm Password'
-            placeholderTextColor={Colors.yellow}
-            rightIconPress={() =>
-              setIsConfirmPasswordVisible(!isConfirmPasswordVisible)
-            }
-            isPasswordVisible={isConfirmPasswordVisible}
-            secureTextEntry={!isConfirmPasswordVisible}
-            color={Colors.black}
-            onPress={(text: any) => {
-              if (newPassword === text) {
-                setErrorText("");
-                setConfirmPassword(text);
-                setConfirmPasswordError("");
-              } else {
-                setConfirmPasswordError("The password does not match.");
-              }
-            }}
-            errorText={confirmPasswordError}
-          />
-          <View style={{ paddingTop: 20 }}>
-            <Button text={"UPDATE"} style={styles.button} onPress={onLogin} />
-            {errorText ? <Text style={styles.error}>{errorText}</Text> : null}
-          </View>
-        </View>
-      </ImageBackground>
-    </KeyboardAwareScrollView>
+    </>
   );
 };
 
 const styles = StyleSheet.create({
   container: {
-    flex: 1
+    flex: 1,
+    backgroundColor: '#F5F5F5',
   },
-  imgStyle: {
-    height: Screen.hp("100%"),
-    width: Screen.wp("100%")
+  content: {
+    flexGrow: 1,
+    justifyContent: 'center',
   },
-  logo: {
-    height: 200,
-    width: 100,
-    alignSelf: "center"
+  section: {
+    margin: 15,
+    padding: 15,
+    alignItems: 'center',
   },
-  view: {
-    padding: 20
+  fieldLabel: {
+    fontSize: 17,
+    fontWeight: '600',
+    color: '#2B2B2B',
+    marginBottom: 8,
+    marginTop: 16,
+    textAlign: 'center',
   },
-  header: {
-    fontFamily: Fonts.Regular_GildaDisplay,
-    color: Colors.yellow,
-    fontSize: 22,
-    textAlign: "center",
-    paddingTop: 50,
-    paddingBottom: 20
+  otpRow: {
+    flexDirection: 'row',
+    justifyContent: 'center',
+    gap: 12,
   },
-  button: {
+  otpBox: {
+    width: 50,
     height: 55,
-    backgroundColor: Colors.black,
+    backgroundColor: '#F5F5F5',
+    borderRadius: 12,
+    borderWidth: 1,
     borderColor: Colors.yellow,
-    borderWidth: 2,
-    borderRadius: 10,
-    justifyContent: "center",
-    alignItems: "center"
+    textAlign: 'center',
+    fontSize: 22,
+    fontWeight: '700',
+    color: '#2B2B2B',
   },
-  padding: {
-    paddingVertical: 5
+  otpBoxError: {
+    borderColor: '#E53935',
   },
-  error: {
+  errorText: {
+    color: '#E53935',
     fontSize: 13,
-    color: Colors.red,
-    paddingTop: 8
+    textAlign: 'center',
+    marginTop: 8,
   },
-  popUp: {
+  updateBtn: {
+    marginTop: 28,
+    backgroundColor: Colors.yellow,
+    borderRadius: 18,
+    padding: 16,
+    width: '100%',
+    alignItems: 'center',
+    justifyContent: 'center',
+    minHeight: 55,
+  },
+  updateBtnText: {
+    color: '#000',
     fontSize: 16,
-    fontFamily: Fonts.Medium_KumbhSans,
-    color: Colors.white,
-    padding: 15
-  }
+    fontWeight: '700',
+  },
+  popUpText: {
+    fontSize: 16,
+    color: '#fff',
+    padding: 15,
+  },
 });
 
 export default ChangePassword;

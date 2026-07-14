@@ -9,11 +9,12 @@ import {
   PERSIST,
   PURGE,
   REGISTER,
-  Storage,
 } from 'redux-persist';
+import type {Storage} from 'redux-persist';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import {MMKV} from 'react-native-mmkv';
-import {api} from 'services/api';
-import {Reducer} from 'redux';
+import {api} from '../services/api';
+import type {Reducer} from 'redux';
 import {
   RESET_STATE_ACTION_TYPE,
   progress,
@@ -35,19 +36,34 @@ export const rootReducer: Reducer<RootState> = (state, action) => {
   return combinedReducer(state, action);
 };
 
-const storage = new MMKV();
+let mmkv: MMKV | null = null;
+try {
+  mmkv = new MMKV();
+} catch (e) {
+  console.warn('MMKV init failed, falling back to AsyncStorage', e);
+}
+
 export const reduxStorage: Storage = {
   setItem: (key, value) => {
-    storage.set(key, value);
-    return Promise.resolve(true);
+    if (mmkv) {
+      mmkv.set(key, value);
+      return Promise.resolve(true);
+    }
+    return AsyncStorage.setItem(key, value).then(() => true);
   },
   getItem: key => {
-    const value = storage.getString(key);
-    return Promise.resolve(value);
+    if (mmkv) {
+      const value = mmkv.getString(key);
+      return Promise.resolve(value);
+    }
+    return AsyncStorage.getItem(key);
   },
   removeItem: key => {
-    storage.delete(key);
-    return Promise.resolve();
+    if (mmkv) {
+      mmkv.delete(key);
+      return Promise.resolve();
+    }
+    return AsyncStorage.removeItem(key);
   },
 };
 

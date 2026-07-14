@@ -20,7 +20,7 @@ const CustomDrawerContent: React.FC<Props> = (props) => {
       scrollEnabled={false}
       contentContainerStyle={{ flex: 1 }}
     >
-      <TouchableOpacity onPress={() => props.navigation.navigate("Home")}>
+      <TouchableOpacity onPress={() => props.navigation.navigate("HomeScreen", { screen: "Home" })}>
         <ImageView
           source={require("../assets/image/logo.png")}
           style={styles.image}
@@ -37,14 +37,14 @@ const CustomDrawerContent: React.FC<Props> = (props) => {
             source={require("../assets/image/link.png")}
             title={`${"App Links\nลิงค์แอพ"}`}
             onPress={async () => {
-              props.navigation.navigate("AppLinks");
+              props.navigation.navigate("HomeScreen", { screen: "AppLinks" });
             }}
           />
           <DrawerMenu
             source={require("../assets/image/resetPasswors.png")}
             title={`${"CHANGE PASSWORD\nเปลี่ยนรหัสผ่าน"}`}
             onPress={async () => {
-              props.navigation.navigate("ChangePassword");
+              props.navigation.navigate("HomeScreen", { screen: "ChangePassword" });
             }}
           />
           <DrawerMenu
@@ -56,7 +56,7 @@ const CustomDrawerContent: React.FC<Props> = (props) => {
               } catch (e) {
                 console.log(e);
               }
-              props.navigation.navigate("Login");
+              props.navigation.navigate("HomeScreen", { screen: "Login" });
             }}
           />
         </ScrollView>

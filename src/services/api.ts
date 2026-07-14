@@ -2,21 +2,27 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { BaseQueryFn, createApi } from '@reduxjs/toolkit/query/react';
 import axios, { AxiosError } from 'axios';
 import { API_URL, LocalStorage, TEST_API_URL } from '../constant/appConstants';
-import { hideProgress, showProgress } from 'store/common/progress';
-import { setResponse } from 'store/common/response';
-import autoLogin from "utils/helpers/autoLogin";
+import { hideProgress, showProgress } from '../store/common/progress';
+import { setResponse } from '../store/common/response';
+import autoLogin from "../utils/helpers/autoLogin";
 import { getVersion, getBundleId } from 'react-native-device-info';
 let isAutoLoginExecuted = false;
 
-const axiosInstance = axios.create({
-  baseURL: API_URL,
-  headers: {
-    Accept: 'application/json',
-    PackageId: getBundleId(),
-    Version: getVersion(),
-    //'Content-Type': 'application/json',
-  },
-});
+let axiosInstance: ReturnType<typeof axios.create> | null = null;
+
+const getAxiosInstance = () => {
+  if (!axiosInstance) {
+    axiosInstance = axios.create({
+      baseURL: API_URL,
+      headers: {
+        Accept: 'application/json',
+        PackageId: getBundleId(),
+        Version: getVersion(),
+      },
+    });
+  }
+  return axiosInstance;
+};
 
 const getToken = async () => {
   try {
@@ -34,7 +40,7 @@ const axiosBaseQuery =
         dispatch(showProgress());
         //const token = (getState() as RootState).login.token;
         const token = await getToken();
-        const response = await axiosInstance({
+        const response = await getAxiosInstance()({
           ...requestOpts,
           headers: {
             Authorization: `Bearer ${token}`,
