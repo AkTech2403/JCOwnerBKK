@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from "react";
-import { Colors, Fonts } from "../constant/appConstants";
+import { Colors, Fonts, Screen } from "../constant/appConstants";
 import {
   View,
   StyleSheet,
@@ -9,6 +9,7 @@ import {
   FlatList,
   ScrollView,
   BackHandler,
+  TextInput,
 } from "react-native";
 import StaticHeader from "components/StaticHeader";
 import {
@@ -24,6 +25,7 @@ import Button from "components/Button";
 import { formatDisplayDate } from "utils/helpers/dateHelper";
 import { useSelector } from "react-redux";
 import useSilentLoginHook from "../hooks/useSilentLoginHook";
+import ModalView from "components/ModalView";
 
 interface Props {
   navigation: any;
@@ -65,6 +67,11 @@ const DayBookItemWise: React.FC<Props> = ({ navigation, route }) => {
   const [commission, setCommission] = useState([]);
   const [total, setTotal] = useState(0);
   const [isLoading, setIsLoading] = useState(false);
+
+  const [rawExpensesData, setRawExpensesData] = useState<any[]>([]);
+  const [filterModalVisible, setFilterModalVisible] = useState(false);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [selectedExpenseHead, setSelectedExpenseHead] = useState<string | null>(null);
 
   const [expensesDetail, setExpensesDetail] = useState<any>([]);
   const [expensesDetailTotal, setExpensesDetailTotal] = useState(0);
@@ -146,6 +153,19 @@ const DayBookItemWise: React.FC<Props> = ({ navigation, route }) => {
     return () => backHandler.remove();
   }, []);
 
+  const processExpenseData = async (rawData: any[], filterHead: string | null) => {
+    const filtered = filterHead
+      ? rawData.filter((d: any) => d.name === filterHead)
+      : rawData;
+    if (filtered.length > 0) {
+      const result = await parseTableData(filtered);
+      const totalRow = await getCalculation(result);
+      setExpensesDetail([...result, totalRow]);
+    } else {
+      setExpensesDetail([]);
+    }
+  };
+
   const getExpenses = async (start: any, end: any) => {
     const dateWiseJson = {
       bookingFrom: start,
@@ -156,16 +176,12 @@ const DayBookItemWise: React.FC<Props> = ({ navigation, route }) => {
 
     if (result.data.success) {
       const data = result.data.expensesDetail;
-      /* const total = data.reduce(
-        (sum: any, location: any) => sum + location.amount,
-        0
-      );
-      setExpensesDetail(data);
-      setExpensesDetailTotal(total); */
+      setRawExpensesData(data);
+      console.log('====data===', JSON.stringify(data));
       if (data.length > 0) {
-        const result = await parseTableData(data);
-        const totalRow = await getCalculation(result);
-        setExpensesDetail([...result, totalRow]);
+        await processExpenseData(data, selectedExpenseHead);
+      } else {
+        setExpensesDetail([]);
       }
     }
   };
@@ -282,17 +298,17 @@ const DayBookItemWise: React.FC<Props> = ({ navigation, route }) => {
         <View>
           <View
             style={{
-              flexDirection: "row",
-              justifyContent: "space-between",
+              flexDirection: 'row',
+              justifyContent: 'space-between',
             }}
           >
             <TouchableOpacity
               activeOpacity={0.5}
-              style={{ flexDirection: "row", paddingLeft: 5 }}
+              style={{ flexDirection: 'row', paddingLeft: 5 }}
               onPress={() => navigation.goBack()}
             >
               <Image
-                source={require("../assets/image/back.png")}
+                source={require('../assets/image/back.png')}
                 style={{ height: 25, width: 25 }}
                 resizeMode="contain"
               />
@@ -323,16 +339,16 @@ const DayBookItemWise: React.FC<Props> = ({ navigation, route }) => {
             selectedColor={Colors.black}
           />
         </View>
-        <View style={{ alignSelf: "center", paddingTop: 28 }}>
+        <View style={{ alignSelf: 'center', paddingTop: 28 }}>
           <Button
             text="Show"
             style={styles.button}
             onPress={async () => {
-              if (type === "Location" && data) {
+              if (type === 'Location' && data) {
                 getPaymentList(data.locationId, startDate, endDate);
-              } else if (type === "Expense") {
+              } else if (type === 'Expense') {
                 getExpenses(startDate, endDate);
-              } else if (type === "RoleCommission" && data) {
+              } else if (type === 'RoleCommission' && data) {
                 getRoleCommission(data.roleId, startDate, endDate);
               }
             }}
@@ -347,7 +363,7 @@ const DayBookItemWise: React.FC<Props> = ({ navigation, route }) => {
             contentContainerStyle={{ paddingBottom: 50 }}
             showsVerticalScrollIndicator={false}
           >
-            {type === "Location" ? (
+            {type === 'Location' ? (
               <View style={styles.subContainer}>
                 <FlatList
                   data={income}
@@ -371,7 +387,7 @@ const DayBookItemWise: React.FC<Props> = ({ navigation, route }) => {
                 </View> */}
               </View>
             ) : null}
-            {type === "Expense" ? (
+            {type === 'Expense' ? (
               <ScrollView horizontal>
                 <View
                   style={{
@@ -407,7 +423,7 @@ const DayBookItemWise: React.FC<Props> = ({ navigation, route }) => {
                 />
               </View>
             ) : null} */}
-            {type !== "Expense" ? (
+            {type !== 'Expense' ? (
               <View style={styles.subContainer}>
                 <View
                   style={[
@@ -419,14 +435,14 @@ const DayBookItemWise: React.FC<Props> = ({ navigation, route }) => {
                   ]}
                 >
                   <Text style={[styles.itemText, { color: Colors.black }]}>
-                    {"NET AMOUNT\nปริมาณสุทธิ"}
+                    {'NET AMOUNT\nปริมาณสุทธิ'}
                   </Text>
                   <Text
                     style={[styles.itemCommission, { color: Colors.black }]}
                   >{`฿ ${
-                    type === "Location"
+                    type === 'Location'
                       ? total.toFixed(0)
-                      : type === "RoleCommission"
+                      : type === 'RoleCommission'
                       ? roleCommissionDetailTotal
                       : 0
                   }`}</Text>
@@ -436,6 +452,84 @@ const DayBookItemWise: React.FC<Props> = ({ navigation, route }) => {
           </ScrollView>
         )}
       </View>
+
+      {type === 'Expense' && (
+        <TouchableOpacity
+          style={styles.fab}
+          activeOpacity={0.7}
+          onPress={() => setFilterModalVisible(true)}
+        >
+          <Text style={{ fontSize: 20 }}>🔍</Text>
+          {selectedExpenseHead && <View style={styles.fabBadge} />}
+        </TouchableOpacity>
+      )}
+
+      <ModalView
+        visible={filterModalVisible}
+        onClose={() => setFilterModalVisible(false)}
+        height={Screen.hp(70)}
+        width={Screen.wp(90)}
+      >
+        <View style={styles.modalContent}>
+          <Text style={styles.modalTitle}>Expense Head</Text>
+          <TextInput
+            style={styles.searchInput}
+            placeholder="Type expense..."
+            placeholderTextColor={Colors.yellow}
+            value={searchQuery}
+            onChangeText={setSearchQuery}
+          />
+          <FlatList
+            data={rawExpensesData
+              .filter(
+                (item, idx, arr) =>
+                  arr.findIndex(d => d.name === item.name) === idx,
+              )
+              .filter(item =>
+                searchQuery
+                  ? item.name
+                      .toLowerCase()
+                      .includes(searchQuery.toLowerCase()) ||
+                    item.particulars
+                      .toLowerCase()
+                      .includes(searchQuery.toLowerCase())
+                  : true,
+              )}
+            keyExtractor={(item: any) => item.name}
+            renderItem={({ item }: any) => (
+              <TouchableOpacity
+                style={[
+                  styles.filterItem,
+                  selectedExpenseHead === item.name && styles.filterItemActive,
+                ]}
+                onPress={() => {
+                  setSelectedExpenseHead(item.name);
+                  setFilterModalVisible(false);
+                  processExpenseData(rawExpensesData, item.name);
+                }}
+              >
+                <Text style={styles.filterItemName}>{item.name}</Text>
+                <Text style={styles.filterItemParticulars}>
+                  {item.particulars}
+                </Text>
+              </TouchableOpacity>
+            )}
+          />
+          {selectedExpenseHead && (
+            <TouchableOpacity
+              style={styles.clearFilterBtn}
+              onPress={() => {
+                setSelectedExpenseHead(null);
+                setSearchQuery('');
+                setFilterModalVisible(false);
+                processExpenseData(rawExpensesData, null);
+              }}
+            >
+              <Text style={styles.clearFilterText}>Clear Filter</Text>
+            </TouchableOpacity>
+          )}
+        </View>
+      </ModalView>
     </View>
   );
 };
@@ -563,6 +657,88 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     alignItems: "center",
     width: 100,
+  },
+  fab: {
+    position: "absolute",
+    bottom: 20,
+    right: 20,
+    width: 56,
+    height: 56,
+    borderRadius: 28,
+    backgroundColor: Colors.yellow,
+    justifyContent: "center",
+    alignItems: "center",
+    elevation: 5,
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.25,
+    shadowRadius: 3,
+  },
+  fabBadge: {
+    position: "absolute",
+    top: 10,
+    right: 10,
+    width: 10,
+    height: 10,
+    borderRadius: 5,
+    backgroundColor: Colors.red,
+  },
+  modalContent: {
+    flex: 1,
+    width: "100%",
+    padding: 15,
+  },
+  modalTitle: {
+    fontSize: 20,
+    fontWeight: "700",
+    color: Colors.yellow,
+    textAlign: "center",
+    marginBottom: 12,
+    fontFamily: Fonts.Medium_KumbhSans,
+  },
+  searchInput: {
+    height: 40,
+    borderColor: Colors.yellow,
+    borderWidth: 1,
+    borderRadius: 8,
+    color: Colors.white,
+    paddingHorizontal: 10,
+    marginBottom: 12,
+    fontSize: 14,
+  },
+  filterItem: {
+    paddingVertical: 10,
+    paddingHorizontal: 8,
+    borderBottomWidth: 1,
+    borderBottomColor: "#333",
+  },
+  filterItemActive: {
+    backgroundColor: "#333",
+    borderRadius: 6,
+  },
+  filterItemName: {
+    color: Colors.yellow,
+    fontSize: 15,
+    fontWeight: "600",
+    fontFamily: Fonts.Medium_KumbhSans,
+  },
+  filterItemParticulars: {
+    color: Colors.white,
+    fontSize: 12,
+    marginTop: 2,
+    fontFamily: Fonts.Regular_KumbhSans,
+  },
+  clearFilterBtn: {
+    marginTop: 10,
+    paddingVertical: 10,
+    backgroundColor: Colors.red,
+    borderRadius: 8,
+    alignItems: "center",
+  },
+  clearFilterText: {
+    color: Colors.white,
+    fontWeight: "700",
+    fontSize: 14,
   },
 });
 export default DayBookItemWise;

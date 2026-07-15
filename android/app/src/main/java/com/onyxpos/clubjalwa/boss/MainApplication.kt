@@ -1,4 +1,4 @@
-package com.jcownerbkk
+package com.onyxpos.clubjalwa.boss
 
 import android.app.Application
 import com.facebook.react.PackageList

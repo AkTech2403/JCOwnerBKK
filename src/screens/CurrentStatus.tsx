@@ -117,10 +117,10 @@ const CurrentStatus: React.FC<Props> = ({ navigation }) => {
 
   return (
     <View style={styles.container}>
-      <StaticHeader title={"Reports"} />
+      <StaticHeader title={'Reports'} />
       <ScrollView
-        style={{ flex: 1, height: "100%" }}
-        onLayout={(e) => setScrollViewHeight(e.nativeEvent.layout.height)}
+        style={{ flex: 1, height: '100%' }}
+        onLayout={e => setScrollViewHeight(e.nativeEvent.layout.height)}
         contentContainerStyle={{ flex: 1 }}
         refreshControl={
           <RefreshControl
@@ -131,14 +131,14 @@ const CurrentStatus: React.FC<Props> = ({ navigation }) => {
               webViewRef?.current?.reload();
             }}
             tintColor="transparent"
-            colors={["transparent"]}
-            style={{ backgroundColor: "transparent" }}
+            colors={['transparent']}
+            style={{ backgroundColor: 'transparent' }}
           />
         }
       >
         <RNWebView
           source={{
-            uri: "https://admin.clubjalwa.com/oPages/Dashboard?oid=78EDF8E4-4305-459D-B2ED-BDA31D1E6AC4",
+            uri: 'https://admin-bkk.clubjalwa.com/oPages/Default?OID=5a7b8c9d-1234-4567-89ab-cdef01234000',
           }}
           ref={webViewRef}
           onScroll={handleScroll}

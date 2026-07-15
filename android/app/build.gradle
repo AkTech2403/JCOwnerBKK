@@ -77,9 +77,9 @@ android {
     buildToolsVersion rootProject.ext.buildToolsVersion
     compileSdk rootProject.ext.compileSdkVersion
 
-    namespace "com.jcownerbkk"
+    namespace "com.onyxpos.clubjalwa.boss"
     defaultConfig {
-        applicationId "com.jcownerbkk"
+        applicationId "com.onyxpos.clubjalwa.boss"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
         versionCode 1
