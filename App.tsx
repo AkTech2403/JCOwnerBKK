@@ -18,10 +18,11 @@ import { NavigationContainer } from "@react-navigation/native";
 import { Provider } from "react-redux";
 import { PersistGate } from "redux-persist/lib/integration/react";
 import { persistor, store } from "./src/store";
-import { Platform, SafeAreaView, StatusBar } from "react-native";
+import { Platform, StatusBar } from "react-native";
 import { Colors } from "./src/constant/appConstants";
 import { createDrawerNavigator } from "@react-navigation/drawer";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
+import { SafeAreaView } from "react-native-safe-area-context";
 
 type AppStackParamList = {
   Home: undefined;

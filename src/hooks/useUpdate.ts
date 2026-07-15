@@ -37,7 +37,7 @@ const useUpdate = () => {
 
   useFocusEffect(
     useCallback(() => {
-      checkVersion();
+      //checkVersion();
       return () => {};
     }, []),
   );

@@ -1,55 +1,68 @@
-import React from 'react';
+import * as React from 'react';
 import {
+  ImageBackground,
+  Image,
+  Platform,
+  StatusBar,
   View,
   StyleSheet,
-  StatusBar,
-  Platform,
-  ImageBackground,
+  Dimensions,
 } from 'react-native';
-import {Colors} from 'constant/appConstants';
 
-const localBgImagePath = require('../assets/image/jc_bg.jpg');
-const localSplashImagePath = require('../assets/image/splash_screen.gif');
+const {width, height} = Dimensions.get('window');
+const CIRCLE_SIZE = Math.min(width, height) * 0.75;
 
-const SplashScreen = () => {
+function SplashScreen(): React.JSX.Element {
   return (
     <>
       {Platform.OS === 'android' ? (
-        <StatusBar barStyle="dark-content" backgroundColor={Colors.black} />
+        <StatusBar barStyle="dark-content" backgroundColor={'#000'} />
       ) : null}
-      <ImageBackground source={localBgImagePath} style={styles.container}>
-        <View style={styles.circleContainer}>
-          <ImageBackground
-            source={localSplashImagePath}
-            style={styles.circle}
-          />
+      <ImageBackground
+        source={require('../assets/image/jc_bg.jpg')}
+        style={styles.container}
+        resizeMode="cover"
+      >
+        <View style={styles.centerWrapper}>
+          <View style={styles.circleContainer}>
+            <Image
+              source={require('../assets/image/splash_screen.gif')}
+              style={styles.circle}
+              resizeMode="cover"
+            />
+          </View>
         </View>
       </ImageBackground>
     </>
   );
-};
+}
 
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    overflow: 'hidden',
-    backgroundColor: Colors.black,
+    backgroundColor: '#000',
+  },
+  centerWrapper: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
   },
   circleContainer: {
-    position: 'absolute',
-    transform: [{translateX: 50}, {translateY: 50}],
-    borderRadius: 150,
-    borderWidth: 10,
+    width: CIRCLE_SIZE,
+    height: CIRCLE_SIZE,
+    borderRadius: CIRCLE_SIZE / 2,
+    borderWidth: 8,
     borderColor: '#EDD68E',
-    boxShadow: '0 5px 15px rgba(6, 6, 6, 0.35)',
-    height: 300,
-    width: 300,
     overflow: 'hidden',
-    top: '25%',
+    elevation: 10,
+    shadowColor: '#000',
+    shadowOffset: {width: 0, height: 5},
+    shadowOpacity: 0.35,
+    shadowRadius: 15,
   },
   circle: {
-    flex: 1,
-    resizeMode: 'cover',
+    width: '100%',
+    height: '100%',
   },
 });
 

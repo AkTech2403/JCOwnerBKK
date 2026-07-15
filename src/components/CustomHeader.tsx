@@ -47,12 +47,7 @@ const CustomHeader = ({ ClubImages }: CustomHeaderProps) => {
               resizeMode='contain'
             />
           </View>
-          <View>
-            <Text style={styles.text}>
-              The most fascinating, happening{"\n"}& a must visit club in
-              Pattaya City.
-            </Text>
-          </View>
+
         </View>
         <PopUp
           title={"Name"}
@@ -82,7 +77,6 @@ const styles = StyleSheet.create({
   },
   imageBGStyle: {
     flexDirection: "row",
-    height: Screen.height / 2.5,
     backgroundColor: Colors.brown,
     justifyContent: "center",
     alignSelf: "center",

@@ -77,9 +77,9 @@ android {
     buildToolsVersion rootProject.ext.buildToolsVersion
     compileSdk rootProject.ext.compileSdkVersion
 
-    namespace "com.jcownerbkk"
+    namespace "com.onyxpos.clubjalwa.boss"
     defaultConfig {
-        applicationId "com.jcownerbkk"
+        applicationId "com.onyxpos.clubjalwa.boss"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
         versionCode 1
@@ -111,6 +111,9 @@ dependencies {
     // The version of react-native is set by the React Native Gradle Plugin
     implementation("com.facebook.react:react-android")
 
+    // Required for animated GIF support on Android
+    implementation("com.facebook.fresco:animated-gif:3.6.0")
+    
     if (hermesEnabled.toBoolean()) {
         implementation("com.facebook.react:hermes-android")
     } else {
